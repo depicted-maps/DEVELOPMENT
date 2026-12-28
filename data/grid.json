@@ -1,0 +1,17 @@
+{
+  "id": "goes19-eus-2km-calibrated-v1",
+  "projection": "+proj=geos +lon_0=-75.2 +h=35786023 +a=6378137 +b=6356752.31414 +sweep=x +units=m +no_defs",
+  "bounds": [
+    -893791.710448,
+    2513037.6791519998,
+    1110225.577552,
+    4472966.586816
+  ],
+  "width": 1000,
+  "height": 978,
+  "pixelSizeMeters": 2004.017288,
+  "reference": "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/eus/13/1000x1000.jpg",
+  "referenceNote": "Geographic image area, excluding 22-pixel timestamp strip. Affine registration estimated by matching Natural Earth coastline and state lines to the NOAA STAR rendered image; snapped to approximately 2 km ABI fixed-grid cell edges. Not a NOAA-supplied georeferenced raster or authoritative sector transform.",
+  "baseMapSource": "Natural Earth 1:50m physical land, lakes, admin-0 countries and admin-1 boundary lines (public domain).",
+  "baseMapURL": "https://www.naturalearthdata.com/"
+}
