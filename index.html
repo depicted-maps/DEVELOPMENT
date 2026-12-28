@@ -42,14 +42,18 @@ html,body{height:100%;margin:0;background:#002033;color:white;font:14px Arial,sa
 #radar-geography{position:absolute;inset:0;transform-origin:0 0;pointer-events:none;will-change:transform}
 #radar-map,#radar-layer,#radar-boundaries,#radar-live-map,#radar-live-boundaries{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;object-fit:fill}
 #radar-map-frame.is-dragging{cursor:grabbing}
-#radar-map-frame.is-dragging #radar-image-button{opacity:0}
+#radar-map-frame.is-dragging #radar-inset-controls{opacity:0;pointer-events:none}
 #radar-map-frame:focus-visible{outline:2px solid #FFEA94;outline-offset:2px}
 #radar-map,#radar-boundaries{user-select:none}
 #radar-boundaries,#radar-live-boundaries{z-index:1}
 #radar-live-map[hidden],#radar-live-boundaries[hidden],#radar-map[hidden],#radar-boundaries[hidden]{display:none}
 #radar-source{position:absolute;bottom:1px;right:1px;z-index:2;padding:2px 3px;font:9px Arial,sans-serif;color:#1c2022;background:rgba(239,239,239,.9);pointer-events:none;text-align:right}
-#radar-image-button{position:absolute;right:10px;bottom:19px;z-index:3;pointer-events:auto;color:#002033;background:rgba(255,255,222,.25);width:56px;height:56px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;font:600 12px Arial,sans-serif;white-space:nowrap;cursor:pointer}
-#radar-image-button:focus-visible{outline-offset:-3px}
+/* Match the adjacent dark ArcGIS map controls; independent inset buttons. */
+#radar-inset-controls{position:absolute;right:10px;bottom:19px;z-index:3;display:flex;gap:5px;pointer-events:auto}
+#radar-inset-controls button{width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid #525252;border-radius:0;background:#252525;color:#e0e0e0;cursor:pointer;touch-action:manipulation}
+#radar-inset-controls button:hover{background:#404040;color:#fff}
+#radar-inset-controls button:focus-visible{outline:2px solid #00a9e6;outline-offset:-3px}
+#radar-inset-controls svg{width:20px;height:20px;display:block;pointer-events:none}
 #radar-loading{pointer-events:none;z-index:2;background:rgba(18,62,84,.8)}
 #radar-loading{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;text-align:center;padding:10px}
 #radar-loading[hidden]{display:none}
@@ -76,7 +80,20 @@ html,body{height:100%;margin:0;background:#002033;color:white;font:14px Arial,sa
       </div>
       <small id="radar-source" title="Natural Earth fallback reference map">Natural Earth</small>
       <span id="radar-loading" role="status">Loading National Weather Service radar…</span>
-      <button id="radar-image-button" type="button" aria-label="Close regional radar" title="Close regional radar">CLOSE</button>
+      <div id="radar-inset-controls" role="group" aria-label="Regional radar controls">
+        <button id="radar-home-button" type="button" aria-label="Reset regional radar view to Rhode Island" title="Home · Reset regional radar view to Rhode Island">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M3.5 11.2 12 3.8l8.5 7.4M5.7 9.5v10.3h4.5v-5.5h3.6v5.5h4.5V9.5"/>
+          </svg>
+        </button>
+        <button id="radar-image-button" type="button" aria-label="Close regional radar" title="Exit · Close regional radar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M11.6 5V2.8h9.7v18.5h-6.2" stroke-width="1.7"/>
+            <circle cx="13.8" cy="6.7" r="2.1" fill="currentColor" stroke="none"/>
+            <path d="m10.6 10.2 2.4 3.1 3.7.1M10.6 10.2l-3.1-.2-2.8 3M10.6 10.2 8.5 14.1l4.5 3.1-1.4 4.1M8.5 14.1l-3.1 4H2.3" stroke-width="2.25"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </section>
   <button id="radar-tab" type="button" aria-label="Show radar" aria-controls="radar-panel" aria-expanded="false" title="Show East Coast radar"><span>NWS NEXRAD Radar</span></button>
@@ -254,7 +271,7 @@ async function loadRegionalGeography(){
 // The inset uses its own GOES-19 EUS grid, fixed regional basemap, and
 // independent NOAA radar cache/clock. No change to the main 3D scene or QPE.
 async function initRegionalRadar(){
- const region=el('radar-region'), panel=el('radar-panel'), button=el('radar-image-button');
+ const region=el('radar-region'), panel=el('radar-panel'), button=el('radar-image-button'), radarHome=el('radar-home-button'), radarControls=el('radar-inset-controls');
  const tab=el('radar-tab'), loading=el('radar-loading');
  const title=el('heading').querySelector('strong');
  function alignPanel(){region.style.setProperty('--radar-panel-top',Math.max(0,title.getBoundingClientRect().top-region.getBoundingClientRect().top)+'px')}
@@ -297,7 +314,7 @@ async function initRegionalRadar(){
   zoomAt(zoom*Math.exp(-clamp(delta,-600,600)*.0025),fx,fy);
  },{passive:false});
  viewport.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button!==0||button.contains(e.target))return;
+  if(!e.isPrimary||e.button!==0||radarControls.contains(e.target))return;
   if(!viewport.clientWidth||!viewport.clientHeight)return;
   e.preventDefault();e.stopPropagation();
   viewport.focus({preventScroll:true});
@@ -318,7 +335,7 @@ async function initRegionalRadar(){
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(type,endDrag);
  viewport.addEventListener('dblclick',e=>{
-  if(button.contains(e.target))return;
+  if(radarControls.contains(e.target))return;
   e.preventDefault();e.stopPropagation();resetView();
  });
  viewport.addEventListener('keydown',e=>{
@@ -343,12 +360,13 @@ async function initRegionalRadar(){
   collapsed=value;region.classList.toggle('is-collapsed',value);
   panel.inert=value;panel.setAttribute('aria-hidden',String(value));
   tab.setAttribute('aria-expanded',String(!value));
-  (value?tab:button).focus({preventScroll:true});
+  (value?tab:viewport).focus({preventScroll:true});
   if(value){clearTimeout(timer);return}
   loadRegionalGeography();
   if(frames.length){index=0;tick()}
   if(!frames.length||Date.now()-lastRefresh>=REFRESH_MS)refreshRadarLoop();
  }
+ radarHome.addEventListener('click',e=>{e.stopPropagation();resetView()});
  button.addEventListener('click',()=>setCollapsed(true));
  tab.addEventListener('click',()=>setCollapsed(false));
  function draw(){
@@ -364,7 +382,7 @@ async function initRegionalRadar(){
   const pixels=context.getImageData(0,0,W,H), data=pixels.data;
   for(let a=3;a<data.length;a+=4)if(data[a]===135)data[a]=0;
   context.putImageData(pixels,0,0);
-  button.title='Close regional radar · '+format.format(frame.t)+' · Blank areas may be outside radar coverage';
+  button.title='Exit · Close regional radar · '+format.format(frame.t)+' · Blank areas may be outside radar coverage';
   loading.hidden=true;
  }
  function tick(){
@@ -428,7 +446,7 @@ async function initRegionalRadar(){
    // for 2500 ms as in the supplied satellite viewer.
    tick();
   }catch(e){
-   if(!frames.length){loading.hidden=false;loading.textContent='Radar Archive Unavailable';loading.title=String(e);button.title='Close regional radar · '+String(e);}
+   if(!frames.length){loading.hidden=false;loading.textContent='Radar Archive Unavailable';loading.title=String(e);button.title='Exit · Close regional radar · '+String(e);}
    else panel.setAttribute('aria-label','Radar refresh unavailable; previous loop retained');
    console.warn(e);
   }finally{pending=false}
