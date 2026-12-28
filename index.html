@@ -6,8 +6,8 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:#002033;color:white;font:14px Arial,sans-serif}
 :root{--header-height:65px;--legend-height:35px;--map-top:calc(var(--header-height) + var(--legend-height));--transport-width:76px;--slider-accent:#8FB4C7}
-#map{position:absolute;inset:var(--header-height) 0 0}
-#heading{position:absolute;inset:0 0 auto;height:var(--header-height);background:#002033;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;z-index:2}
+#map{position:absolute;inset:0}
+#heading{position:absolute;inset:0 0 auto;height:var(--header-height);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;z-index:2;pointer-events:none;text-shadow:0 1px 3px rgba(0,32,51,.85)}
 #heading strong{color:#FFFF00;font-size:clamp(14px,1.8vw,22px);font-weight:600;line-height:1.15;text-align:center}
 #radar-time{color:#FFFFFF;font-size:14px;line-height:1.15;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;width:100%;min-height:17px}
 .row{display:flex;align-items:center;gap:8px;justify-content:center}
@@ -24,13 +24,19 @@ html,body{height:100%;margin:0;background:#002033;color:white;font:14px Arial,sa
 #products button:focus-visible,#products select:focus-visible,#play:focus-visible,#radar-tab:focus-visible,#radar-image-button:focus-visible,#alpha:focus-visible,#controls input:focus-visible{outline:2px solid #FFEA94;outline-offset:3px}
 #controls{position:absolute;bottom:25px;left:18px;right:18px;padding:0;background:transparent;color:#FFFFFF;text-shadow:0 1px 3px #002033,0 0 5px #002033;z-index:1;pointer-events:none}
 #control-row{position:relative;gap:12px;justify-content:space-between}
+#radar-agency-logos{display:flex;justify-content:center;align-items:center;margin-bottom:6px;pointer-events:none}
+#radar-noaa-logo{display:block;width:clamp(32px,4vw,44px);aspect-ratio:1/1;overflow:hidden;flex:none;pointer-events:none}
+#radar-noaa-logo img{display:block;width:200%;height:auto;max-width:none;pointer-events:none;user-select:none}
 #step{flex:1;min-width:60px;accent-color:var(--slider-accent);margin:0;pointer-events:auto}
 #play{width:var(--transport-width);flex:0 0 var(--transport-width);text-shadow:none;pointer-events:auto}
 #opacity-label{position:absolute;left:12px;top:calc(var(--map-top) + 15px);width:54px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#FFFFFF;text-shadow:0 1px 3px #002033,0 0 5px #002033;z-index:1;pointer-events:none}
 #alpha{writing-mode:vertical-lr;direction:rtl;width:20px;height:104px;accent-color:var(--slider-accent);pointer-events:auto;margin:0}
 #status{white-space:nowrap;min-width:32px;text-align:center;font-variant-numeric:tabular-nums;font-size:12px}
 #sceneInfo{display:block;color:#FFEA94;text-align:center;font-size:12px;margin-top:4px}
-#sceneInfo:empty{display:none}
+#sceneInfo:empty,#dataInfo:empty{display:none}
+#dataInfo{font-size:11px;color:#FFEA94;text-align:center;line-height:1.1}
+#radar-attribution{display:block;text-align:center;color:#FFFFFF;font-size:12px;margin-top:3px}
+#radar-attribution a{color:inherit;pointer-events:auto;text-decoration:underline}
 #mini{display:none}
 @media(max-width:760px){:root{--legend-height:51px}#heading strong{font-size:16px}#products{left:66px;width:214px;max-width:calc(100% - 122px);gap:9px}#products button,#products select{font-size:11px;padding:4px 7px}#key{gap:7px;font-size:13px;max-width:calc(100% - 16px);flex-wrap:wrap;white-space:normal}#key b{font-size:15px}#controls{left:10px;right:10px}#radar-time{font-size:12px}#alpha{height:88px}#opacity-label{left:8px;width:48px}#control-row{gap:7px}}
 @media(max-width:500px){:root{--header-height:94px;--legend-height:60px;--transport-width:60px}#heading strong{font-size:14px;padding:0 7px}#radar-time{white-space:normal;padding:0 6px;font-size:11px}#key{row-gap:3px;column-gap:7px}#products{top:calc(var(--map-top) + 9px);left:57px;width:204px;max-width:calc(100% - 110px);gap:8px}#products button,#products select{font-size:10px}#opacity-label{left:5px;width:42px;font-size:11px;top:calc(var(--map-top) + 9px)}#play{padding:4px 8px}}
@@ -67,7 +73,7 @@ html,body{height:100%;margin:0;background:#002033;color:white;font:14px Arial,sa
 @media(prefers-reduced-motion:reduce){#radar-panel,#radar-region.is-collapsed #radar-panel{transition:none}}
 
 </style>
-<div id="map"></div><header id="heading"><strong>Estimated Precipitation Across Wood-Pawcatuck Watershed</strong><div id="radar-time"><time id="stamp"></time> · National Weather Service Weather Radar</div></header><div id="legend-band"><small id="key">Liquid Equivalent (Inches) · <span style="white-space:nowrap"><b style="color:rgb(100,215,255)">■</b> &lt;0.01</span> <span style="white-space:nowrap"><b style="color:rgb(41,144,238)">■</b> 0.01</span> <span style="white-space:nowrap"><b style="color:rgb(0,197,155)">■</b> 0.05</span> <span style="white-space:nowrap"><b style="color:rgb(54,206,54)">■</b> 0.10</span> <span style="white-space:nowrap"><b style="color:rgb(255,218,36)">■</b> 0.25</span> <span style="white-space:nowrap"><b style="color:rgb(255,125,30)">■</b> 0.50</span> <span style="white-space:nowrap"><b style="color:rgb(217,36,100)">■</b> 1+</span> <span><b style="color:#8c8c8c">■</b> No Data</span></small></div><nav id="products" class="row" aria-label="Precipitation Products"><button aria-pressed="true" id="rolling">Rolling 3-Hour Precipitation</button><button id="total" disabled title="Independent NOAA total imagery not supplied">Precipitation Total</button><select id="duration" aria-label="Requested precipitation total duration; additional NOAA data needed" title="24-, 36-, 48- and 72-hour totals require independent NOAA precipitation products." disabled><option selected>24-Hour Total</option><option>36-Hour History</option><option>48-Hour Total</option><option>72-Hour Total</option></select></nav><label id="opacity-label">Opacity <input id="alpha" type="range" value="85" min="0" max="100" aria-label="Precipitation opacity" aria-orientation="vertical" orient="vertical"></label><canvas width="720" height="600" id="mini" hidden></canvas><section id="controls" aria-label="Precipitation playback"><div class="row" id="control-row"><button id="play" disabled>Stop</button><input type="range" aria-label="Hourly frame" id="step" min="0" max="11" value="0" disabled><span id="status"></span></div><small id="dataInfo" style="display:block;text-align:center;color:#FFEA94;font-size:12px">Saved preview · live data not yet available</small><small id="sceneInfo">Connecting to ArcGIS…</small></section>
+<div id="map"></div><header id="heading"><strong>Estimated Precipitation Across Wood-Pawcatuck Watershed</strong><div id="radar-time"><time id="stamp"></time> · National Weather Service Weather Radar</div><small id="dataInfo" role="status">Saved preview · live data not yet available</small></header><div id="legend-band"><small id="key">Liquid Equivalent (Inches) <span style="white-space:nowrap"><b style="color:rgb(100,215,255)">■</b> &lt;0.01</span> <span style="white-space:nowrap"><b style="color:rgb(41,144,238)">■</b> 0.01</span> <span style="white-space:nowrap"><b style="color:rgb(0,197,155)">■</b> 0.05</span> <span style="white-space:nowrap"><b style="color:rgb(54,206,54)">■</b> 0.10</span> <span style="white-space:nowrap"><b style="color:rgb(255,218,36)">■</b> 0.25</span> <span style="white-space:nowrap"><b style="color:rgb(255,125,30)">■</b> 0.50</span> <span style="white-space:nowrap"><b style="color:rgb(217,36,100)">■</b> 1+</span></small></div><nav id="products" class="row" aria-label="Precipitation Products"><button aria-pressed="true" id="rolling">Rolling 3-Hour Precipitation</button><button id="total" disabled title="Independent NOAA total imagery not supplied">Precipitation Total</button><select id="duration" aria-label="Requested precipitation total duration; additional NOAA data needed" title="24-, 36-, 48- and 72-hour totals require independent NOAA precipitation products." disabled><option selected>24-Hour Total</option><option>36-Hour History</option><option>48-Hour Total</option><option>72-Hour Total</option></select></nav><label id="opacity-label">Opacity <input id="alpha" type="range" value="85" min="0" max="100" aria-label="Precipitation opacity" aria-orientation="vertical" orient="vertical"></label><canvas width="720" height="600" id="mini" hidden></canvas><section id="controls" aria-label="Precipitation playback"><div id="radar-agency-logos"><span id="radar-noaa-logo"><img src="assets/noaa-nws-logos.png" width="1774" height="887" alt="NOAA" draggable="false"></span></div><div class="row" id="control-row"><button id="play" disabled>Stop</button><input type="range" aria-label="Hourly frame" id="step" min="0" max="11" value="0" disabled><span id="status"></span></div><small id="radar-attribution">NEXRAD Radar Data Source: NOAA, National Weather Service · <a href="https://www.ncei.noaa.gov/products/radar/next-generation-weather-radar" target="_blank" rel="noopener noreferrer">NOAA National Centers for Environmental Information (NCEI)</a></small><small id="sceneInfo">Connecting to ArcGIS…</small></section>
 <div id="radar-region" class="is-collapsed">
   <section id="radar-panel" aria-label="East Coast weather radar" aria-hidden="true" inert>
     <div id="radar-map-frame" tabindex="0" role="group" aria-label="Regional radar. Scroll to zoom; drag to pan. Double-click or press Home to return to Rhode Island. Blank areas may be outside radar coverage.">
@@ -152,7 +158,7 @@ async function refreshLive(){
  try{
   const r=await fetch('data/manifest.json',{cache:'no-store'});if(!r.ok)throw Error('Manifest unavailable');const m=await r.json();
   if(m.version!==1||!Array.isArray(m.frames)||!m.frames.length||!Number.isFinite(m.end))throw Error('Invalid manifest');
-  if(live&&live.end===m.end){dataInfo.textContent=Date.now()-m.end>7200000?'NOAA data delayed · last available '+format.format(m.end):'National Weather Service · Hourly Estimates';return;}
+  if(live&&live.end===m.end){dataInfo.textContent=Date.now()-m.end>7200000?'NOAA data delayed · last available '+format.format(m.end):'';return;}
   const decode=async f=>{if(!/^frames\/[a-zA-Z0-9_-]+\.png$/.test(f.path)||!Number.isFinite(f.t))throw Error('Invalid frame');const image=new Image();image.src='data/'+f.path;await image.decode();return {image,t:f.t,hours:f.hours};};
   const next=await Promise.all(m.frames.map(decode));const totals={};for(const [h,f] of Object.entries(m.totals||{})){if([24,48,72].includes(+h)&&f.t===m.end&&f.hours===+h)totals[h]=await decode(f);}
   if(!next.some(f=>f.t===m.end))throw Error('Latest frame absent');
@@ -162,7 +168,7 @@ async function refreshLive(){
   el('total').disabled=!totals[duration()];el('total').title='Official NOAA radar-only total at latest frame time';
   if(mode==='total'&&!totals[duration()])mode='rolling';applyMode();
   if(release)old.forEach(release);
-  dataInfo.textContent=Date.now()-m.end>7200000?'NOAA data delayed · last available '+format.format(m.end):'National Weather Service · Hourly Estimates';
+  dataInfo.textContent=Date.now()-m.end>7200000?'NOAA data delayed · last available '+format.format(m.end):'';
  }catch(e){dataInfo.textContent=live?'Refresh unavailable · retaining last NOAA data':'Saved preview · live NOAA data unavailable';console.warn(e)}finally{busy=false}
 }
 setInterval(refreshLive,300000);setTimeout(refreshLive,2000);
@@ -467,9 +473,11 @@ try{
  const map=new WebScene({portalItem:{id:'e082def85cca4658a88d96a169ebd651'}});
  await map.load();
  sceneStatus("Starting local 3D view…");
- const view=new SceneView({viewingMode:"local",container:'map',map,padding:{top:el('legend-band').offsetHeight}});
+ const sceneTopPadding=()=>el('heading').offsetHeight+el('legend-band').offsetHeight;
+ const view=new SceneView({viewingMode:"local",container:'map',map,padding:{top:sceneTopPadding()}});
  await view.when();
- const legendResize=new ResizeObserver(()=>{view.padding={...view.padding,top:el('legend-band').offsetHeight};});
+ const legendResize=new ResizeObserver(()=>{view.padding={...view.padding,top:sceneTopPadding()};});
+ legendResize.observe(el('heading'));
  legendResize.observe(el('legend-band'));
  sceneStatus("3D view ready · waiting for rainfall");
  // Use the native Esri Home control and capture the full-watershed viewpoint
