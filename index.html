@@ -86,11 +86,9 @@ html,body{height:100%;margin:0;background:#002033;color:white;font:14px Arial,sa
             <path d="M3.5 11.2 12 3.8l8.5 7.4M5.7 9.5v10.3h4.5v-5.5h3.6v5.5h4.5V9.5"/>
           </svg>
         </button>
-        <button id="radar-image-button" type="button" aria-label="Close regional radar" title="Exit · Close regional radar">
+        <button id="radar-image-button" type="button" aria-label="Close regional radar" title="Close regional radar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M11.6 5V2.8h9.7v18.5h-6.2" stroke-width="1.7"/>
-            <circle cx="13.8" cy="6.7" r="2.1" fill="currentColor" stroke="none"/>
-            <path d="m10.6 10.2 2.4 3.1 3.7.1M10.6 10.2l-3.1-.2-2.8 3M10.6 10.2 8.5 14.1l4.5 3.1-1.4 4.1M8.5 14.1l-3.1 4H2.3" stroke-width="2.25"/>
+            <path d="M6 6l12 12M18 6 6 18" stroke-width="2"/>
           </svg>
         </button>
       </div>
@@ -382,7 +380,7 @@ async function initRegionalRadar(){
   const pixels=context.getImageData(0,0,W,H), data=pixels.data;
   for(let a=3;a<data.length;a+=4)if(data[a]===135)data[a]=0;
   context.putImageData(pixels,0,0);
-  button.title='Exit · Close regional radar · '+format.format(frame.t)+' · Blank areas may be outside radar coverage';
+  button.title='Close regional radar · '+format.format(frame.t)+' · Blank areas may be outside radar coverage';
   loading.hidden=true;
  }
  function tick(){
@@ -446,7 +444,7 @@ async function initRegionalRadar(){
    // for 2500 ms as in the supplied satellite viewer.
    tick();
   }catch(e){
-   if(!frames.length){loading.hidden=false;loading.textContent='Radar Archive Unavailable';loading.title=String(e);button.title='Exit · Close regional radar · '+String(e);}
+   if(!frames.length){loading.hidden=false;loading.textContent='Radar Archive Unavailable';loading.title=String(e);button.title='Close regional radar · '+String(e);}
    else panel.setAttribute('aria-label','Radar refresh unavailable; previous loop retained');
    console.warn(e);
   }finally{pending=false}
