@@ -1,7 +1,8 @@
-"""Build an independent 12-hour NOAA base-reflectivity image cache.
+"""Build the independent East Coast 12-hour NOAA base-reflectivity image cache.
 
 The source observations are NOAA MRMS; the only transformations are geographic
-cropping/reprojection and color classification. No precipitation is derived.
+cropping/reprojection to the calibrated GOES-19 EUS grid and color
+classification. No precipitation is derived. This cache is independent of QPE.
 """
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
@@ -21,14 +22,20 @@ from rasterio.transform import from_bounds
 from rasterio.warp import reproject, Resampling
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "data" / "radar"
+OUT = ROOT / "data" / "radar-east"
 FRAMES = OUT / "frames"
 BASE = "https://noaa-mrms-pds.s3.amazonaws.com/"
 PRODUCT = "MergedBaseReflectivityQC_00.50"
-# Saved web map 5027bca926194cdabdc8b239cf19f9c8, EPSG:3857.
-# Modest padding ensures the fixed 2D view has radar across its entire viewport.
-BOUNDS = [-8101120.0, 4953410.0, -7859420.0, 5214820.0]
-W, H = 720, 780
+# Fixed grid shared by the regional basemap, inset, and future standalone viewer.
+# The NOAA STAR EUS display registration is calibrated against coastline and
+# state boundaries, then snapped to the nominal 2 km ABI fixed grid.
+GRID = json.loads((OUT / "grid.json").read_text(encoding="utf-8"))
+GRID_ID = "goes19-eus-2km-calibrated-v1"
+if GRID["id"] != GRID_ID:
+    raise ValueError("Unexpected East Coast grid")
+BOUNDS = GRID["bounds"]
+W, H = GRID["width"], GRID["height"]
+CRS = GRID["projection"]
 STEP = 10 * 60
 WINDOW = 12 * 3600
 UTC = timezone.utc
@@ -75,7 +82,7 @@ def select_frames(keys):
 def render_frame(record):
     t, key = record
     stamp = datetime.fromtimestamp(t, UTC).strftime("%Y%m%d-%H%M%S")
-    name = f"bref_v1_{stamp}.png"
+    name = f"east_v1_{stamp}.png"
     path = FRAMES / name
     if path.is_file():
         try:
@@ -95,13 +102,13 @@ def render_frame(record):
             raise ValueError(f"Wrong NOAA source metadata for {name}: {tags}")
         values = np.full((H, W), np.nan, dtype=np.float32)
         reproject(rasterio.band(src, 1), values, src_transform=src.transform,
-                  src_crs=src.crs, src_nodata=src.nodata, dst_crs="EPSG:3857",
+                  src_crs=src.crs, src_nodata=src.nodata, dst_crs=CRS,
                   dst_transform=from_bounds(*BOUNDS, W, H), dst_nodata=np.nan,
                   resampling=Resampling.nearest, num_threads=1)
     rgba = np.zeros((H, W, 4), dtype=np.uint8)
     # NOAA table: -999 = no coverage; -99 = missing/no return. Keep no coverage
     # distinguishable from the transparent low/no-echo background.
-    rgba[(~np.isfinite(values)) | (values <= -999)] = (125, 125, 125, 180)
+    rgba[(~np.isfinite(values)) | (values <= -999)] = (125, 125, 125, 135)
     for lower, rgb in COLORS:
         rgba[np.isfinite(values) & (values >= lower)] = (*rgb, 218)
     temp = path.with_suffix(".tmp")
@@ -135,25 +142,26 @@ def main():
             # Retain previously validated observations in this window if a new
             # frame request failed. Limit to one observation per 10-minute bin.
             by_bin = {f["t"] // (STEP * 1000): f for f in frames}
-            if old.get("version") == 1 and old.get("bounds") == BOUNDS:
+            if old.get("version") == 2 and old.get("gridId") == GRID_ID and old.get("bounds") == BOUNDS:
                 for f in old.get("frames", []):
                     if (end - WINDOW * 1000 <= f["t"] <= end
-                            and re.fullmatch(r"frames/bref_v1_\d{8}-\d{6}\.png", f["path"])
+                            and re.fullmatch(r"frames/east_v1_\d{8}-\d{6}\.png", f["path"])
                             and (OUT / f["path"]).is_file()):
                         by_bin.setdefault(f["t"] // (STEP * 1000), f)
             frames = sorted(by_bin.values(), key=lambda f: f["t"])
         except (json.JSONDecodeError, KeyError, TypeError):
             pass
     frames = [f for f in frames if end - WINDOW * 1000 <= f["t"] <= end]
-    manifest = {"version": 1, "product": "NOAA MRMS MergedBaseReflectivityQC",
-                "wkid": 3857, "bounds": BOUNDS, "width": W, "height": H,
+    manifest = {"version": 2, "product": "NOAA MRMS MergedBaseReflectivityQC",
+                "gridId": GRID_ID, "projection": CRS,
+                "bounds": BOUNDS, "width": W, "height": H,
                 "windowHours": 12, "sampleMinutes": 10, "end": end,
                 "frames": frames}
     temp = OUT / "manifest.tmp"
     temp.write_text(json.dumps(manifest, indent=2))
     temp.replace(old_path)
     keep = {f["path"] for f in frames}
-    for path in FRAMES.glob("bref_v1_*.png"):
+    for path in FRAMES.glob("east_v1_*.png"):
         if "frames/" + path.name not in keep:
             path.unlink()
     print(f"Radar cache: {len(frames)} frames; {datetime.fromtimestamp(frames[0]['t']/1000,UTC)} to {datetime.fromtimestamp(end/1000,UTC)}", flush=True)
