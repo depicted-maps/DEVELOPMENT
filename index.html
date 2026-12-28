@@ -37,13 +37,14 @@ html,body{height:100%;margin:0;background:#002033;color:white;font:14px Arial,sa
 
 /* Independent floating regional radar. This wrapper never intercepts map controls. */
 #radar-region{position:absolute;inset:0;overflow:hidden;z-index:3;pointer-events:none;--radar-right:62px;--radar-top:calc(var(--map-top) + 15px)}
-#radar-panel{position:absolute;top:var(--radar-top);right:var(--radar-right);width:min(28vw,540px,55vh);transition:transform .26s ease,opacity .26s ease,visibility 0s;pointer-events:none}
-#radar-map-frame{display:block;position:relative;width:100%;padding:0;border:2px solid rgba(219,232,241,.9);border-radius:3px;background:#123E54;color:#fff;cursor:pointer;overflow:hidden;pointer-events:auto;box-shadow:0 3px 12px rgba(0,32,51,.35);aspect-ratio:600/500;max-height:calc(100vh - var(--radar-top) - 120px)}
-#radar-map{position:absolute;inset:0;pointer-events:none}
-#radar-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;clip-path:inset(0 0 17px 0)}
+#radar-panel{position:absolute;top:var(--radar-top);right:var(--radar-right);width:min(28vw,540px,max(110px,calc((100vh - var(--radar-top) - 140px) * 1000 / 978)));transition:transform .26s ease,opacity .26s ease,visibility 0s;pointer-events:none}
+#radar-map-frame{display:block;position:relative;width:100%;padding:0;border:2px solid rgba(219,232,241,.9);border-radius:3px;background:#123E54;color:#fff;cursor:pointer;overflow:hidden;pointer-events:auto;box-shadow:0 3px 12px rgba(0,32,51,.35);aspect-ratio:1000/978}
+#radar-map,#radar-layer,#radar-boundaries{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;object-fit:contain}
+#radar-map,#radar-boundaries{user-select:none}
+#radar-boundaries{z-index:1}
 #radar-image-button{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;cursor:pointer;pointer-events:auto;z-index:2}
 #radar-image-button:focus-visible{outline-offset:-3px}
-#radar-loading{pointer-events:none;z-index:1;background:rgba(18,62,84,.8)}
+#radar-loading{pointer-events:none;z-index:2;background:rgba(18,62,84,.8)}
 #radar-caption{display:flex;flex-direction:column;gap:3px;background:#123E54;color:#fff;padding:4px 6px;text-align:center;font-size:11px;line-height:1.2;border:1px solid rgba(219,232,241,.6);border-top:0;font-variant-numeric:tabular-nums}
 #radar-legend{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
 #radar-legend span{display:inline-flex;align-items:center;gap:2px}
@@ -56,26 +57,28 @@ html,body{height:100%;margin:0;background:#002033;color:white;font:14px Arial,sa
 #radar-cue-icon{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid #8FB4C7;border-radius:50%;background:#123E54;color:#FFFFFF;font-size:15px;line-height:1}
 #radar-message{display:block;text-align:center;color:#FFEA94;font-size:11px;line-height:1.25;margin-top:3px;text-shadow:0 1px 3px #002033,0 0 5px #002033}
 #radar-message:empty{display:none}
-#radar-tab{position:absolute;right:var(--radar-right);top:var(--radar-top);min-width:88px;display:none;pointer-events:auto}
+#radar-tab{position:absolute;right:var(--radar-right);top:var(--radar-top);width:31px;height:180px;min-width:0;display:none;place-items:center;padding:0;overflow:hidden;border-radius:16px;background:#002033;pointer-events:auto}
+#radar-tab span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);white-space:nowrap;font-weight:500}
 #radar-region.is-collapsed #radar-panel{transform:translateX(calc(100% + var(--radar-right) + 8px));opacity:0;visibility:hidden;transition:transform .26s ease,opacity .26s ease,visibility 0s .26s}
 #radar-region.is-collapsed #radar-panel *{pointer-events:none}
-#radar-region.is-collapsed #radar-tab{display:block}
-@media(max-width:760px){#radar-region{--radar-right:54px;--radar-top:calc(var(--map-top) + 120px)}#radar-panel{width:min(64vw,340px,50vh)}#radar-tab{font-size:11px;padding:4px 7px}#radar-time{white-space:normal;padding:0 6px}}
-@media(max-width:500px){#radar-region{--radar-right:47px;--radar-top:calc(var(--map-top) + 110px)}#radar-panel{width:min(72vw,340px,50vh)}#radar-tab{font-size:10px}#radar-cue{font-size:11px}}
+#radar-region.is-collapsed #radar-tab{display:grid}
+@media(max-width:760px){#radar-region{--radar-right:54px;--radar-top:calc(var(--map-top) + 120px)}#radar-panel{width:min(64vw,340px,max(110px,calc((100vh - var(--radar-top) - 135px) * 1000 / 978)))}#radar-tab{font-size:11px}#radar-time{white-space:normal;padding:0 6px}}
+@media(max-width:500px){#radar-region{--radar-right:47px;--radar-top:calc(var(--map-top) + 110px)}#radar-panel{width:min(72vw,340px,max(110px,calc((100vh - var(--radar-top) - 130px) * 1000 / 978)))}#radar-tab{font-size:10px}#radar-cue{font-size:11px}}
 @media(prefers-reduced-motion:reduce){#radar-panel,#radar-region.is-collapsed #radar-panel{transition:none}}
 
 </style>
 <div id="map"></div><header id="heading"><strong>Estimated Precipitation Across Wood-Pawcatuck Watershed</strong><div id="radar-time"><time id="stamp"></time> · National Weather Service Weather Radar</div></header><div id="legend-band"><small id="key">Liquid Equivalent (Inches) · <span style="white-space:nowrap"><b style="color:rgb(100,215,255)">■</b> &lt;0.01</span> <span style="white-space:nowrap"><b style="color:rgb(41,144,238)">■</b> 0.01</span> <span style="white-space:nowrap"><b style="color:rgb(0,197,155)">■</b> 0.05</span> <span style="white-space:nowrap"><b style="color:rgb(54,206,54)">■</b> 0.10</span> <span style="white-space:nowrap"><b style="color:rgb(255,218,36)">■</b> 0.25</span> <span style="white-space:nowrap"><b style="color:rgb(255,125,30)">■</b> 0.50</span> <span style="white-space:nowrap"><b style="color:rgb(217,36,100)">■</b> 1+</span> <span><b style="color:#8c8c8c">■</b> No Data</span></small></div><nav id="products" class="row" aria-label="Precipitation Products"><button aria-pressed="true" id="rolling">Rolling 3-Hour Precipitation</button><button id="total" disabled title="Independent NOAA total imagery not supplied">Precipitation Total</button><select id="duration" aria-label="Requested precipitation total duration; additional NOAA data needed" title="24-, 36-, 48- and 72-hour totals require independent NOAA precipitation products." disabled><option selected>24-Hour Total</option><option>36-Hour History</option><option>48-Hour Total</option><option>72-Hour Total</option></select></nav><label id="opacity-label">Opacity <input id="alpha" type="range" value="85" min="0" max="100" aria-label="Precipitation opacity" aria-orientation="vertical" orient="vertical"></label><canvas width="720" height="600" id="mini" hidden></canvas><section id="controls" aria-label="Precipitation playback"><div class="row" id="control-row"><button id="play" disabled>Stop</button><input type="range" aria-label="Hourly frame" id="step" min="0" max="11" value="0" disabled><span id="status"></span></div><small id="dataInfo" style="display:block;text-align:center;color:#FFEA94;font-size:12px">Saved preview · live data not yet available</small><small id="sceneInfo">Connecting to ArcGIS…</small></section>
-<div id="radar-region">
-  <section id="radar-panel" aria-label="Wood-Pawcatuck weather radar">
+<div id="radar-region" class="is-collapsed">
+  <section id="radar-panel" aria-label="East Coast weather radar" aria-hidden="true" inert>
     <div id="radar-map-frame">
-      <div id="radar-map" aria-label="Wood-Pawcatuck 2D radar web map"></div>
-      <canvas id="radar-layer" aria-hidden="true"></canvas>
+      <img id="radar-map" src="data/radar-east/basemap.png" alt="East Coast geographic reference in GOES-19 perspective" draggable="false">
+      <canvas id="radar-layer" width="1000" height="978" aria-hidden="true"></canvas>
+      <img id="radar-boundaries" src="data/radar-east/boundaries.png" alt="" draggable="false">
       <span id="radar-loading">Loading National Weather Service radar…</span>
       <button id="radar-image-button" type="button" aria-label="Hide radar" aria-describedby="radar-cue" title="Tap to hide radar"></button>
     </div>
     <div id="radar-caption">
-      <div id="radar-observed">National Weather Service · 12-hour radar loop</div>
+      <div id="radar-observed">NWS NEXRAD Radar · 12-hour loop</div>
       <div id="radar-legend" aria-label="Reflectivity in dBZ; gray indicates no coverage">dBZ
         <span><b style="background:rgb(65,180,240)"></b>5</span>
         <span><b style="background:rgb(0,105,230)"></b>15</span>
@@ -92,7 +95,7 @@ html,body{height:100%;margin:0;background:#002033;color:white;font:14px Arial,sa
     <div id="radar-cue"><span id="radar-cue-icon" aria-hidden="true">☝︎</span> Tap to hide radar</div>
     <small id="radar-message" role="status"></small>
   </section>
-  <button id="radar-tab" type="button" aria-label="Show radar" aria-controls="radar-panel" aria-expanded="false">Radar</button>
+  <button id="radar-tab" type="button" aria-label="Show radar" aria-controls="radar-panel" aria-expanded="false" title="Show East Coast radar"><span>NWS NEXRAD Radar</span></button>
 </div>
 <script>(function(){
 const el=id=>document.getElementById(id),sceneStatus=s=>el('sceneInfo').textContent=s;
@@ -165,60 +168,46 @@ async function refreshLive(){
 }
 setInterval(refreshLive,300000);setTimeout(refreshLive,2000);
 
-// The inset has its own 2D WebMap, frame cache and animation clock. The main
-// 3D scene and accumulated precipitation animation remain completely independent.
-async function initRegionalRadar(WebMap,MapView,Extent,Point){
+// The inset uses its own GOES-19 EUS grid, fixed regional basemap, and
+// independent NOAA radar cache/clock. No change to the main 3D scene or QPE.
+async function initRegionalRadar(){
  const region=el('radar-region'), panel=el('radar-panel'), button=el('radar-image-button');
  const tab=el('radar-tab'), message=el('radar-message'), loading=el('radar-loading');
  const canvas=el('radar-layer'), context=canvas.getContext('2d'), observed=el('radar-observed');
- const MAP_ID='5027bca926194cdabdc8b239cf19f9c8';
- const END_PAUSE=2500, INTERIOR_MS=95, REFRESH_MS=5*60*1000;
- const savedExtent=new Extent({xmin:-8060835.069031733,ymin:5018761.909284042,xmax:-7899705.8134065205,ymax:5149469.227651743,spatialReference:{wkid:3857}});
- const radarMap=new WebMap({portalItem:{id:MAP_ID,portal:{url:'https://depicted.maps.arcgis.com'}}});
- const radarView=new MapView({container:'radar-map',map:radarMap,extent:savedExtent,
-   spatialReference:{wkid:3857},constraints:{rotationEnabled:false,snapToZoom:false},
-   ui:{components:['attribution']},navigation:{mouseWheelZoomEnabled:false,browserTouchPanEnabled:false}});
- let collapsed=false, frames=[], index=0, timer=null, pending=false, signature=null, bounds=null;
+ const GRID_ID='goes19-eus-2km-calibrated-v1', BASE='data/radar-east/';
+ const GRID_BOUNDS=[-893791.710448,2513037.679152,1110225.577552,4472966.586816];
+ const W=1000,H=978,END_PAUSE=2500,INTERIOR_MS=95,REFRESH_MS=5*60*1000;
+ let collapsed=true, frames=[], index=0, timer=null, pending=false, signature=null;
+ let lastRefresh=0;
  function setCollapsed(value){
   collapsed=value;region.classList.toggle('is-collapsed',value);
   panel.inert=value;panel.setAttribute('aria-hidden',String(value));
   tab.setAttribute('aria-expanded',String(!value));
   (value?tab:button).focus({preventScroll:true});
-  if(!value)draw();
+  if(value){clearTimeout(timer);return}
+  if(frames.length){index=0;tick()}
+  if(!frames.length||Date.now()-lastRefresh>=REFRESH_MS)refreshRadarLoop();
  }
  button.addEventListener('click',()=>setCollapsed(true));
  tab.addEventListener('click',()=>setCollapsed(false));
- // Register the actions before loading the remote map, so the inset can always be hidden.
- await radarView.when();
  function draw(){
-  if(collapsed||!bounds||!frames.length)return;
+  if(collapsed||!frames.length)return;
   const frame=frames[index];
-  const cssWidth=canvas.clientWidth, cssHeight=canvas.clientHeight;
-  if(!cssWidth||!cssHeight)return;
-  const ratio=Math.min(window.devicePixelRatio||1,2);
-  const width=Math.round(cssWidth*ratio),height=Math.round(cssHeight*ratio);
-  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
-  context.setTransform(ratio,0,0,ratio,0,0);context.clearRect(0,0,cssWidth,cssHeight);
-  // NOAA pixels were projected to EPSG:3857. Convert precisely to the independent
-  // MapView's pixel locations; the user's saved map remains underneath.
-  const nw=radarView.toScreen(new Point({x:bounds[0],y:bounds[3],spatialReference:{wkid:3857}}));
-  const se=radarView.toScreen(new Point({x:bounds[2],y:bounds[1],spatialReference:{wkid:3857}}));
-  if(!nw||!se||!Number.isFinite(nw.x)||!Number.isFinite(nw.y)||!Number.isFinite(se.x)||!Number.isFinite(se.y)||se.x<=nw.x||se.y<=nw.y)return;
-  context.imageSmoothingEnabled=false;
-  context.drawImage(frame.image,nw.x,nw.y,se.x-nw.x,se.y-nw.y);
-  observed.textContent=format.format(frame.t)+' · NWS Weather Radar';
+  // All three layers share the exact same native pixel grid. Browser scales
+  // them uniformly into the inset, without projecting/interpolating dBZ.
+  context.clearRect(0,0,W,H);
+  context.drawImage(frame.image,0,0,W,H);
+  observed.textContent=format.format(frame.t)+' · NWS NEXRAD Radar';
   loading.hidden=true;
  }
  function tick(){
   clearTimeout(timer);
-  if(!frames.length)return;
+  if(collapsed||!frames.length)return;
   draw();
   if(frames.length===1)return;
   const delay=index===0||index===frames.length-1?END_PAUSE:INTERIOR_MS;
   timer=setTimeout(()=>{index=(index+1)%frames.length;tick()},delay);
  }
- const watcher=radarView.watch('extent',draw);
- const sizeObserver=new ResizeObserver(draw);sizeObserver.observe(el('radar-map-frame'));
  function statusFor(current, manifest, failed){
   const issues=[];
   if(Date.now()-current.at(-1).t>30*60000)issues.push('Radar delayed');
@@ -232,10 +221,10 @@ async function initRegionalRadar(WebMap,MapView,Extent,Point){
   let deadline;
   try{
    await new Promise((resolve,reject)=>{
-    image.onload=()=>image.naturalWidth>0&&image.naturalHeight>0?resolve():reject(new Error('Empty radar frame'));
+    image.onload=()=>image.naturalWidth===W&&image.naturalHeight===H?resolve():reject(new Error('Empty radar frame'));
     image.onerror=()=>reject(new Error('Radar frame unavailable'));
     deadline=setTimeout(()=>reject(new Error('Radar frame timed out')),20000);
-    image.src='data/radar/'+f.path;
+    image.src=BASE+f.path;
    });
    return {t:f.t,image,path:f.path};
   }finally{clearTimeout(deadline);image.onload=null;image.onerror=null}
@@ -244,18 +233,18 @@ async function initRegionalRadar(WebMap,MapView,Extent,Point){
   if(pending)return;
   pending=true;
   try{
-   const response=await fetch('data/radar/manifest.json?refresh='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(20000)});
+   const response=await fetch(BASE+'manifest.json?refresh='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(20000)});
    if(!response.ok)throw new Error('Radar cache not yet published');
    const m=await response.json();
-   if(m.version!==1||m.wkid!==3857||m.windowHours!==12||!Array.isArray(m.bounds)||
-      m.bounds.length!==4||!m.bounds.every(Number.isFinite)||m.bounds[2]<=m.bounds[0]||m.bounds[3]<=m.bounds[1]||
+   if(m.version!==2||m.gridId!==GRID_ID||m.width!==W||m.height!==H||m.windowHours!==12||!Array.isArray(m.bounds)||
+      m.bounds.length!==4||!m.bounds.every((v,i)=>Number.isFinite(v)&&Math.abs(v-GRID_BOUNDS[i])<0.001)||
       !Array.isArray(m.frames)||!m.frames.length||!Number.isFinite(m.end))
     throw new Error('Invalid radar manifest');
    const entries=m.frames.filter(f=>Number.isFinite(f.t)&&f.t>=m.end-12*3600000&&f.t<=m.end&&
-      /^frames\/bref_v1_\d{8}-\d{6}\.png$/.test(f.path)).sort((a,b)=>a.t-b.t);
+      /^frames\/east_v1_\d{8}-\d{6}\.png$/.test(f.path)).sort((a,b)=>a.t-b.t);
    if(!entries.length||entries.at(-1).t!==m.end)throw new Error('No valid radar frames');
    const nextSignature=entries.map(f=>f.path).join('|');
-   if(signature===nextSignature){message.textContent=statusFor(frames,m,false);return}
+   if(signature===nextSignature){lastRefresh=Date.now();message.textContent=statusFor(frames,m,false);return}
    const previous=new Map(frames.map(f=>[f.path,f]));
    // Limit requests to six at a time rather than flooding the static host.
    const loaded=[];
@@ -266,8 +255,8 @@ async function initRegionalRadar(WebMap,MapView,Extent,Point){
    if(!loaded.length)throw new Error('No radar images decoded');
    if(frames.length&&loaded.at(-1).t<frames.at(-1).t)throw new Error('Older radar cache');
    const failures=loaded.length!==entries.length;
-   signature=failures?null:nextSignature;frames=loaded;bounds=m.bounds;index=0;
-   message.textContent=statusFor(frames,m,failures);
+   signature=failures?null:nextSignature;frames=loaded;index=0;
+   lastRefresh=Date.now();message.textContent=statusFor(frames,m,failures);
    // Swap the complete preloaded sequence in one operation; hold both endpoints
    // for 2500 ms as in the supplied satellite viewer.
    tick();
@@ -277,8 +266,10 @@ async function initRegionalRadar(WebMap,MapView,Extent,Point){
    console.warn(e);
   }finally{pending=false}
  }
- refreshRadarLoop();setInterval(refreshRadarLoop,REFRESH_MS);
+ setInterval(()=>{if(!collapsed)refreshRadarLoop()},REFRESH_MS);
 }
+
+initRegionalRadar().catch(e=>{el('radar-loading').hidden=false;el('radar-loading').textContent='Radar inset unavailable';console.warn(e)});
 
 const sdk=document.createElement('script');
 sdk.src='https://js.arcgis.com/4.33/';
@@ -287,7 +278,6 @@ sdk.onload=()=>{
 if(!window.require)sceneStatus('ArcGIS SDK unavailable. Check your connection and refresh.');
 else require(['esri/WebScene','esri/views/SceneView','esri/layers/MediaLayer','esri/layers/support/ImageElement','esri/layers/support/ExtentAndRotationGeoreference','esri/geometry/Extent','esri/widgets/Home','esri/WebMap','esri/views/MapView','esri/geometry/Point'],
 async(WebScene,SceneView,MediaLayer,ImageElement,Geo,Extent,Home,WebMap,MapView,Point)=>{
- initRegionalRadar(WebMap,MapView,Extent,Point).catch(e=>{el('radar-loading').hidden=false;el('radar-loading').textContent='Radar map unavailable';console.warn(e)});
 try{
  sceneStatus('Loading saved Pawcatuck web scene…');
  const map=new WebScene({portalItem:{id:'e082def85cca4658a88d96a169ebd651'}});
