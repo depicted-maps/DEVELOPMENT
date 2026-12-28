@@ -13,6 +13,8 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    outputs:
+      radar_outcome: ${{ steps.radar.outcome }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,6 +25,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 * * * *'
         run: python scripts/update_qpe.py
       - name: Update 12-hour radar cache
+        id: radar
         continue-on-error: true
         run: python scripts/update_radar.py
       - run: |
@@ -47,3 +50,11 @@ jobs:
       - name: Deploy Pages
         id: deployment
         uses: actions/deploy-pages@v4
+  radar-status:
+    needs: [update, deploy]
+    if: ${{ always() && needs.update.result == 'success' && needs.update.outputs.radar_outcome != 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::Regional radar update failed. Open Update 12-hour radar cache for the error. QPE deployment is independent."
+          exit 1
