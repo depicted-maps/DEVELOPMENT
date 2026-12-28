@@ -12,6 +12,7 @@ from urllib.request import urlopen
 import gzip
 import json
 import math
+import time
 import re
 import xml.etree.ElementTree as ET
 
@@ -29,6 +30,9 @@ PRODUCT = "MergedBaseReflectivityQC_00.50"
 # Fixed grid shared by the regional basemap, inset, and future standalone viewer.
 # The NOAA STAR EUS display registration is calibrated against coastline and
 # state boundaries, then snapped to the nominal 2 km ABI fixed grid.
+for asset in ("grid.json", "basemap.png", "boundaries.png"):
+    if not (OUT / asset).is_file():
+        raise FileNotFoundError(f"Required regional radar asset missing: data/radar-east/{asset}")
 GRID = json.loads((OUT / "grid.json").read_text(encoding="utf-8"))
 GRID_ID = "goes19-eus-2km-calibrated-v1"
 if GRID["id"] != GRID_ID:
@@ -46,8 +50,14 @@ COLORS = [(5, (65,180,240)), (15, (0,105,230)), (20, (0,195,90)),
           (50, (244,45,25)), (60, (190,0,175)), (70, (240,190,255))]
 
 def fetch(url, timeout=55):
-    with urlopen(url, timeout=timeout) as r:
-        return r.read()
+    for attempt in range(3):
+        try:
+            with urlopen(url, timeout=timeout) as r:
+                return r.read()
+        except OSError:
+            if attempt == 2:
+                raise
+            time.sleep(2 ** attempt)
 
 def archive_keys(now):
     dates = sorted({(now - timedelta(hours=13)).date(), now.date()})
