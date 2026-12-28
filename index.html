@@ -37,33 +37,23 @@ html,body{height:100%;margin:0;background:#002033;color:white;font:14px Arial,sa
 
 /* Independent floating regional radar. This wrapper never intercepts map controls. */
 #radar-region{position:absolute;inset:0;overflow:hidden;z-index:3;pointer-events:none;--radar-right:62px;--radar-top:calc(var(--map-top) + 15px)}
-#radar-panel{position:absolute;top:var(--radar-top);right:var(--radar-right);width:min(28vw,540px,max(110px,calc((100vh - var(--radar-top) - 140px) * 1000 / 978)));transition:transform .26s ease,opacity .26s ease,visibility 0s;pointer-events:none}
-#radar-map-frame{display:block;position:relative;width:100%;padding:0;border:2px solid rgba(219,232,241,.9);border-radius:3px;background:#123E54;color:#fff;cursor:pointer;overflow:hidden;pointer-events:auto;box-shadow:0 3px 12px rgba(0,32,51,.35);aspect-ratio:1000/978}
+#radar-panel{position:absolute;top:var(--radar-panel-top,12px);right:var(--radar-right);width:min(28vw,540px,max(110px,calc((100vh - var(--radar-panel-top,12px) - 20px) * 1000 / 978)));transition:transform .26s ease,opacity .26s ease,visibility 0s;pointer-events:none}
+#radar-map-frame{display:block;position:relative;width:100%;padding:0;border:1px solid #FFFFFF;border-radius:0;background:#123E54;color:#fff;cursor:pointer;overflow:hidden;pointer-events:auto;box-shadow:none;aspect-ratio:1000/978}
 #radar-map,#radar-layer,#radar-boundaries{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;object-fit:contain}
 #radar-map,#radar-boundaries{user-select:none}
 #radar-boundaries{z-index:1}
 #radar-image-button{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;cursor:pointer;pointer-events:auto;z-index:2}
 #radar-image-button:focus-visible{outline-offset:-3px}
 #radar-loading{pointer-events:none;z-index:2;background:rgba(18,62,84,.8)}
-#radar-caption{display:flex;flex-direction:column;gap:3px;background:#123E54;color:#fff;padding:4px 6px;text-align:center;font-size:11px;line-height:1.2;border:1px solid rgba(219,232,241,.6);border-top:0;font-variant-numeric:tabular-nums}
-#radar-legend{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
-#radar-legend span{display:inline-flex;align-items:center;gap:2px}
-#radar-legend b{display:inline-block;width:9px;height:9px;border-radius:1px}
-#radar-observed{min-height:13px;white-space:nowrap}
-@media(max-width:500px){#radar-caption{font-size:10px}#radar-legend{gap:4px}}
 #radar-loading{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;text-align:center;padding:10px}
 #radar-loading[hidden]{display:none}
-#radar-cue{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:5px;color:#FFFFFF;font-size:12px;text-shadow:0 1px 3px #002033,0 0 5px #002033;line-height:1.25}
-#radar-cue-icon{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid #8FB4C7;border-radius:50%;background:#123E54;color:#FFFFFF;font-size:15px;line-height:1}
-#radar-message{display:block;text-align:center;color:#FFEA94;font-size:11px;line-height:1.25;margin-top:3px;text-shadow:0 1px 3px #002033,0 0 5px #002033}
-#radar-message:empty{display:none}
 #radar-tab{position:absolute;right:var(--radar-right);top:var(--radar-top);width:31px;height:180px;min-width:0;display:none;place-items:center;padding:0;overflow:hidden;border-radius:16px;background:#002033;pointer-events:auto}
 #radar-tab span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);white-space:nowrap;font-weight:500}
 #radar-region.is-collapsed #radar-panel{transform:translateX(calc(100% + var(--radar-right) + 8px));opacity:0;visibility:hidden;transition:transform .26s ease,opacity .26s ease,visibility 0s .26s}
 #radar-region.is-collapsed #radar-panel *{pointer-events:none}
 #radar-region.is-collapsed #radar-tab{display:grid}
-@media(max-width:760px){#radar-region{--radar-right:54px;--radar-top:calc(var(--map-top) + 120px)}#radar-panel{width:min(64vw,340px,max(110px,calc((100vh - var(--radar-top) - 135px) * 1000 / 978)))}#radar-tab{font-size:11px}#radar-time{white-space:normal;padding:0 6px}}
-@media(max-width:500px){#radar-region{--radar-right:47px;--radar-top:calc(var(--map-top) + 110px)}#radar-panel{width:min(72vw,340px,max(110px,calc((100vh - var(--radar-top) - 130px) * 1000 / 978)))}#radar-tab{font-size:10px}#radar-cue{font-size:11px}}
+@media(max-width:760px){#radar-region{--radar-right:54px;--radar-top:calc(var(--map-top) + 120px)}#radar-panel{width:min(64vw,340px,max(110px,calc((100vh - var(--radar-panel-top,12px) - 20px) * 1000 / 978)))}#radar-tab{font-size:11px}#radar-time{white-space:normal;padding:0 6px}}
+@media(max-width:500px){#radar-region{--radar-right:47px;--radar-top:calc(var(--map-top) + 110px)}#radar-panel{width:min(72vw,340px,max(110px,calc((100vh - var(--radar-panel-top,12px) - 20px) * 1000 / 978)))}#radar-tab{font-size:10px}}
 @media(prefers-reduced-motion:reduce){#radar-panel,#radar-region.is-collapsed #radar-panel{transition:none}}
 
 </style>
@@ -75,25 +65,8 @@ html,body{height:100%;margin:0;background:#002033;color:white;font:14px Arial,sa
       <canvas id="radar-layer" width="1000" height="978" aria-hidden="true"></canvas>
       <img id="radar-boundaries" src="data/radar-east/boundaries.png" alt="" draggable="false">
       <span id="radar-loading">Loading National Weather Service radar…</span>
-      <button id="radar-image-button" type="button" aria-label="Hide radar" aria-describedby="radar-cue" title="Tap to hide radar"></button>
+      <button id="radar-image-button" type="button" aria-label="Hide radar" title="Tap to hide radar"></button>
     </div>
-    <div id="radar-caption">
-      <div id="radar-observed">NWS NEXRAD Radar · 12-hour loop</div>
-      <div id="radar-legend" aria-label="Reflectivity in dBZ; gray indicates no coverage">dBZ
-        <span><b style="background:rgb(65,180,240)"></b>5</span>
-        <span><b style="background:rgb(0,105,230)"></b>15</span>
-        <span><b style="background:rgb(0,195,90)"></b>20</span>
-        <span><b style="background:rgb(20,140,25)"></b>30</span>
-        <span><b style="background:rgb(255,230,0)"></b>40</span>
-        <span><b style="background:rgb(255,150,0)"></b>45</span>
-        <span><b style="background:rgb(244,45,25)"></b>50</span>
-        <span><b style="background:rgb(190,0,175)"></b>60</span>
-        <span><b style="background:rgb(240,190,255)"></b>70+</span>
-        <span><b style="background:#7d7d7d"></b>No Coverage</span>
-      </div>
-    </div>
-    <div id="radar-cue"><span id="radar-cue-icon" aria-hidden="true">☝︎</span> Tap to hide radar</div>
-    <small id="radar-message" role="status"></small>
   </section>
   <button id="radar-tab" type="button" aria-label="Show radar" aria-controls="radar-panel" aria-expanded="false" title="Show East Coast radar"><span>NWS NEXRAD Radar</span></button>
 </div>
@@ -172,8 +145,11 @@ setInterval(refreshLive,300000);setTimeout(refreshLive,2000);
 // independent NOAA radar cache/clock. No change to the main 3D scene or QPE.
 async function initRegionalRadar(){
  const region=el('radar-region'), panel=el('radar-panel'), button=el('radar-image-button');
- const tab=el('radar-tab'), message=el('radar-message'), loading=el('radar-loading');
- const canvas=el('radar-layer'), context=canvas.getContext('2d'), observed=el('radar-observed');
+ const tab=el('radar-tab'), loading=el('radar-loading');
+ const title=el('heading').querySelector('strong');
+ function alignPanel(){region.style.setProperty('--radar-panel-top',Math.max(0,title.getBoundingClientRect().top-region.getBoundingClientRect().top)+'px')}
+ alignPanel(); new ResizeObserver(alignPanel).observe(el('heading')); window.addEventListener('resize',alignPanel); if(document.fonts)document.fonts.ready.then(alignPanel);
+ const canvas=el('radar-layer'), context=canvas.getContext('2d');
  const GRID_ID='goes19-eus-2km-calibrated-v1', BASE='data/radar-east/';
  const GRID_BOUNDS=[-893791.710448,2513037.679152,1110225.577552,4472966.586816];
  const W=1000,H=978,END_PAUSE=2500,INTERIOR_MS=95,REFRESH_MS=5*60*1000;
@@ -197,7 +173,7 @@ async function initRegionalRadar(){
   // them uniformly into the inset, without projecting/interpolating dBZ.
   context.clearRect(0,0,W,H);
   context.drawImage(frame.image,0,0,W,H);
-  observed.textContent=format.format(frame.t)+' · NWS NEXRAD Radar';
+  button.title='Tap to hide radar · '+format.format(frame.t);
   loading.hidden=true;
  }
  function tick(){
@@ -234,7 +210,7 @@ async function initRegionalRadar(){
   pending=true;
   try{
    const response=await fetch(BASE+'manifest.json?refresh='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(20000)});
-   if(!response.ok)throw new Error('Radar cache not yet published');
+   if(!response.ok)throw new Error('Radar manifest HTTP '+response.status);
    const m=await response.json();
    if(m.version!==2||m.gridId!==GRID_ID||m.width!==W||m.height!==H||m.windowHours!==12||!Array.isArray(m.bounds)||
       m.bounds.length!==4||!m.bounds.every((v,i)=>Number.isFinite(v)&&Math.abs(v-GRID_BOUNDS[i])<0.001)||
@@ -244,7 +220,7 @@ async function initRegionalRadar(){
       /^frames\/east_v1_\d{8}-\d{6}\.png$/.test(f.path)).sort((a,b)=>a.t-b.t);
    if(!entries.length||entries.at(-1).t!==m.end)throw new Error('No valid radar frames');
    const nextSignature=entries.map(f=>f.path).join('|');
-   if(signature===nextSignature){lastRefresh=Date.now();message.textContent=statusFor(frames,m,false);return}
+   if(signature===nextSignature){lastRefresh=Date.now();panel.setAttribute('aria-label','East Coast weather radar · '+statusFor(frames,m,false));return}
    const previous=new Map(frames.map(f=>[f.path,f]));
    // Limit requests to six at a time rather than flooding the static host.
    const loaded=[];
@@ -256,13 +232,13 @@ async function initRegionalRadar(){
    if(frames.length&&loaded.at(-1).t<frames.at(-1).t)throw new Error('Older radar cache');
    const failures=loaded.length!==entries.length;
    signature=failures?null:nextSignature;frames=loaded;index=0;
-   lastRefresh=Date.now();message.textContent=statusFor(frames,m,failures);
+   lastRefresh=Date.now();panel.setAttribute('aria-label','East Coast weather radar · '+statusFor(frames,m,failures));
    // Swap the complete preloaded sequence in one operation; hold both endpoints
    // for 2500 ms as in the supplied satellite viewer.
    tick();
   }catch(e){
-   if(!frames.length){loading.hidden=false;loading.textContent='Radar archive not yet available';message.textContent='Waiting for the next radar cache update';}
-   else message.textContent='Radar refresh unavailable · previous loop retained';
+   if(!frames.length){loading.hidden=false;loading.textContent='Radar archive unavailable';loading.title=String(e);button.title='Tap to hide radar · '+String(e);}
+   else panel.setAttribute('aria-label','Radar refresh unavailable; previous loop retained');
    console.warn(e);
   }finally{pending=false}
  }
