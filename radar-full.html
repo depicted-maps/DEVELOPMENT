@@ -1,16 +1,18 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Eastern U.S. Weather Radar | NOAA MRMS</title>
+<link rel="stylesheet" href="https://js.arcgis.com/4.33/esri/themes/light/main.css">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(#123e54,#002033);color:white;font:14px Arial,sans-serif;text-align:center;min-height:100dvh;padding-bottom:10px}
 h1{margin:0 0 5px;color:#ffff00;font-size:19px}
 time,output{font-variant-numeric:tabular-nums}
 main{position:relative;width:var(--frame-width,100%);margin-inline:auto;aspect-ratio:1000/978;overflow:hidden;background:#c9d2da;border-radius:5px;touch-action:none;cursor:grab}
-main:active{cursor:grabbing}
-#radar-geography,canvas,img{position:absolute;inset:0;width:100%;height:100%;transform-origin:0 0;pointer-events:none}
-nav{position:absolute;right:8px;top:8px;display:grid;gap:4px}
-button{background:#082d43;color:white;border:1px solid #84aaba;border-radius:5px;min-height:34px;padding:4px 10px;cursor:pointer;font:inherit}
+#map,#radar-layer{position:absolute;inset:0;width:100%;height:100%}
+#radar-layer{pointer-events:none;opacity:.76}
+nav{position:absolute;right:12px;top:12px;display:grid;gap:5px}
+#message{color:#ffdc84}
+button:not(.esri-widget--button){background:#082d43;color:white;border:1px solid #84aaba;border-radius:5px;min-height:34px;padding:4px 10px;cursor:pointer;font:inherit}
 button:hover,button:focus-visible{border-color:yellow;color:yellow}
 section,footer,#key{max-width:96%;margin:10px auto 0}
 header{min-height:var(--frame-top,98px);display:flex;align-items:center;justify-content:center;gap:14px}
@@ -26,21 +28,20 @@ input{flex:1;min-width:30px;accent-color:#66e9ef}
 footer{font-size:12px;line-height:1.5;color:#c1dce8}
 a{color:#7af0ef}
 #notice{color:#ffdc84;min-height:16px;font-size:13px}
-@media(max-width:540px){h1{font-size:16px}#key{gap:3px}#key span{min-width:19px}section{gap:4px}button{padding:4px 7px}}
+@media(max-width:540px){h1{font-size:16px}#key{gap:3px}#key span{min-width:19px}section{gap:4px}button:not(.esri-widget--button){padding:4px 7px}}
 </style>
 <header><h1>Eastern U.S. Weather Radar</h1><time id="stamp">NOAA MRMS · 12-hour loop</time>
 <div id="notice" role="status">Loading radar history…</div></header>
-<main id="radar-map-frame" tabindex="0" aria-label="Eastern U.S. radar. Zoom with plus or minus, pan with arrow keys, reset with Home.">
-<div id="radar-geography"><img src="data/radar-east/basemap.png" alt="Eastern U.S.">
-<canvas id="radar-layer" width="1000" height="978"></canvas>
-<img src="data/radar-east/boundaries.png" alt=""></div>
-<nav id="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="home">Home</button></nav>
+<div id="message" role="status">Opening ArcGIS map…</div>
+<main id="radar-map-frame" aria-label="Eastern U.S. radar">
+<div id="map"></div><canvas id="radar-layer" hidden></canvas>
+<nav id="tools"><button id="home">Eastern U.S.</button><button id="local">Wood–Pawcatuck</button></nav>
 </main>
 <div id="key">Base reflectivity (dBZ)</div>
 <section><button id="play">Pause</button><button id="back" aria-label="Previous frame">◀</button>
 <input id="seek" type="range" min="0" max="0" value="0" aria-label="Radar frame">
 <button id="next" aria-label="Next frame">▶</button><button id="latest">Latest</button><output id="count">—</output></section>
-<footer><a href="https://mrms.ncep.noaa.gov/2D/MergedBaseReflectivityQC/" target="_blank" rel="noopener">NOAA MRMS</a> · 12-hour loop · 10-minute sampling · Natural Earth boundaries<br>Gray shading indicates missing data. Echoes below 5 dBZ are hidden.</footer>
+<footer><a href="https://mrms.ncep.noaa.gov/2D/MergedBaseReflectivityQC/" target="_blank" rel="noopener">NOAA MRMS</a> · 12-hour loop · 10-minute sampling · <a href="https://depicted.maps.arcgis.com/apps/mapviewer/index.html?webmap=5027bca926194cdabdc8b239cf19f9c8" target="_blank" rel="noopener">NOAA-Alert-Viewer-Map</a><br>Gray shading indicates missing data. Echoes below 5 dBZ are hidden.</footer>
 <script>
 'use strict';
 // Use Band 13's width-based layout, retaining the radar grid's native aspect.
@@ -59,83 +60,79 @@ const el=id=>document.getElementById(id),radarControls=el('tools');
  const GRID_ID='goes19-eus-2km-calibrated-v1', BASE='data/radar-east/';
  const GRID_BOUNDS=[-893791.710448,2513037.679152,1110225.577552,4472966.586816];
  const W=1000,H=978,END_PAUSE=2500,INTERIOR_MS=95,REFRESH_MS=5*60*1000;
- const viewport=el('radar-map-frame'), geography=el('radar-geography');
- const HOME_X=500, HOME_Y=489, HOME_ZOOM=1, MAX_ZOOM=5;
- let zoom=HOME_ZOOM, originX=0, originY=0, drag=null;
- const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
- function updateView(){
-  originX=clamp(originX,0,W-W/zoom);
-  originY=clamp(originY,0,H-H/zoom);
-  viewport.style.touchAction=zoom===1?'pan-y':'none';
-  geography.style.transform=`translate(${-originX/W*zoom*100}%,${-originY/H*zoom*100}%) scale(${zoom})`;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const src=document.createElement('canvas');
+src.width=W;src.height=H;
+const pixels=src.getContext('2d',{willReadFrequently:true});
+let view,lookup,out,rgba,scheduled=false,lastImage,colors;
+function gridIndex(s,c,sinL,cosL){
+ const a=6378137,h=35786023,e2=1-(6356752.31414/a)**2;
+ const n=a/Math.sqrt(1-e2*s*s);
+ const vx=h+a-n*c*cosL,vy=n*c*sinL,vz=n*(1-e2)*s;
+ const x=h*Math.atan2(vy,Math.sqrt(vx*vx+vz*vz)),y=h*Math.atan2(vz,vx);
+ const [west,south,east,north]=GRID_BOUNDS;
+ const col=Math.floor(W*(x-west)/(east-west)),row=Math.floor(H*(north-y)/(north-south));
+ return col>=0&&col<W&&row>=0&&row<H?row*W+col:-1;
+}
+function rebuild(){
+ scheduled=false;
+ const e=view.extent;
+ if(!e||!view.width||!view.height)return;
+ const wm=e.spatialReference.isWebMercator;
+ const w=canvas.width=Math.min(view.width,1500),h=canvas.height=Math.round(w*view.height/view.width);
+ lookup=new Int32Array(w*h).fill(-1);
+ out=context.createImageData(w,h);rgba=new Uint32Array(out.data.buffer);
+ const d=Math.PI/180;
+ const cols=[];
+ for(let i=0;i<w;i++){
+  const x=e.xmin+(i+.5)*e.width/w;
+  const lon=(((wm?x/6378137/d:x)+540)%360+360)%360-180;
+  if(lon>=-105&&lon<=-45)cols.push([i,Math.sin((lon+75.2)*d),Math.cos((lon+75.2)*d)]);
  }
- function resetView(){
-  zoom=HOME_ZOOM;
-  originX=HOME_X-W/(2*zoom);originY=HOME_Y-H/(2*zoom);
-  updateView();
+ for(let j=0;j<h;j++){
+  const y=e.ymax-(j+.5)*e.height/h;
+  const lat=wm?Math.atan(Math.sinh(y/6378137)):y*d;
+  if(lat<15*d||lat>60*d)continue;
+  const s=Math.sin(lat),c=Math.cos(lat);
+  for(const [i,u,v] of cols)lookup[j*w+i]=gridIndex(s,c,u,v);
  }
- function zoomAt(next,fx=.5,fy=.5){
-  next=clamp(next,1,MAX_ZOOM);
-  const x=originX+fx*W/zoom,y=originY+fy*H/zoom;
-  originX=x-fx*W/next;originY=y-fy*H/next;
-  zoom=next;updateView();
+ paint();canvas.hidden=false;
+}
+function paint(){
+ if(!lookup||!frames.length)return;
+ const im=frames[index].image;
+ if(im!==lastImage){
+  pixels.clearRect(0,0,W,H);pixels.drawImage(im,0,0);
+  colors=new Uint32Array(pixels.getImageData(0,0,W,H).data.buffer);
+  lastImage=im;
  }
- resetView();
- viewport.addEventListener('wheel',e=>{
-  if(!e.ctrlKey&&!e.metaKey)return;
-  e.preventDefault();e.stopPropagation();
-  const rect=viewport.getBoundingClientRect();
-  const w=viewport.clientWidth,h=viewport.clientHeight;
-  if(!w||!h)return;
-  const fx=clamp((e.clientX-rect.left-viewport.clientLeft)/w,0,1);
-  const fy=clamp((e.clientY-rect.top-viewport.clientTop)/h,0,1);
-  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?h:1);
-  zoomAt(zoom*Math.exp(-clamp(delta,-600,600)*.0025),fx,fy);
- },{passive:false});
- viewport.addEventListener('pointerdown',e=>{
-  if(zoom===1)return;
-  if(!e.isPrimary||e.button!==0||radarControls.contains(e.target))return;
-  if(!viewport.clientWidth||!viewport.clientHeight)return;
-  e.preventDefault();e.stopPropagation();
-  viewport.focus({preventScroll:true});
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:originX,oy:originY};
-  viewport.setPointerCapture(e.pointerId);viewport.classList.add('is-dragging');
- });
- viewport.addEventListener('pointermove',e=>{
-  if(!drag||drag.id!==e.pointerId)return;
-  e.preventDefault();e.stopPropagation();
-  originX=drag.ox-(e.clientX-drag.x)*W/(viewport.clientWidth*zoom);
-  originY=drag.oy-(e.clientY-drag.y)*H/(viewport.clientHeight*zoom);
-  updateView();
- });
- function endDrag(e){
-  if(!drag||drag.id!==e.pointerId)return;
-  drag=null;viewport.classList.remove('is-dragging');
-  if(viewport.hasPointerCapture(e.pointerId))viewport.releasePointerCapture(e.pointerId);
- }
- for(const type of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(type,endDrag);
- viewport.addEventListener('dblclick',e=>{
-  if(radarControls.contains(e.target))return;
-  e.preventDefault();e.stopPropagation();resetView();
- });
- viewport.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();resetView();return}
-  const step=60/zoom;
-  switch(e.key){
-   case '+':case '=':zoomAt(zoom*1.25);break;
-   case '-':zoomAt(zoom/1.25);break;
-   case 'ArrowLeft':originX-=step;updateView();break;
-   case 'ArrowRight':originX+=step;updateView();break;
-   case 'ArrowUp':originY-=step;updateView();break;
-   case 'ArrowDown':originY+=step;updateView();break;
-   case 'Home':resetView();break;
-   default:return;
-  }
-  e.preventDefault();e.stopPropagation();
- });
-el('plus').onclick=()=>zoomAt(zoom*1.4);
-el('minus').onclick=()=>zoomAt(zoom/1.4);
-el('home').onclick=resetView;
+ for(let k=0;k<lookup.length;k++)rgba[k]=lookup[k]<0?0:colors[lookup[k]];
+ context.putImageData(out,0,0);
+}
+function sync(){
+ canvas.hidden=true;
+ if(view.stationary&&!scheduled){scheduled=true;requestAnimationFrame(rebuild)}
+}
+function problem(err){
+ el('message').textContent='Map unavailable. Check ArcGIS access and spatial reference.';
+ console.warn(err);
+}
+async function init(WebMap,MapView,Extent,reactiveUtils){
+ try{
+  const map=new WebMap({portalItem:{id:'5027bca926194cdabdc8b239cf19f9c8'}});
+  await map.load();
+  view=new MapView({container:'map',map,constraints:{rotationEnabled:false,snapToZoom:false},navigation:{mouseWheelZoomEnabled:true}});
+  await view.when();
+  if(!view.spatialReference.isWebMercator&&!view.spatialReference.isWGS84)throw Error('Unsupported map spatial reference');
+  const home=new Extent({xmin:-87,ymin:24,xmax:-63,ymax:49,spatialReference:{wkid:4326}});
+  const go=target=>view.goTo(target,{animate:false}).catch(problem);
+  el('home').onclick=()=>go(home);
+  el('local').onclick=()=>go(new Extent({xmin:-71.93323,ymin:41.31577,xmax:-71.48661,ymax:41.68142,spatialReference:{wkid:4326}}));
+  el('message').textContent='';
+  reactiveUtils.watch(()=>[view.extent,view.stationary,view.width,view.height],sync,{initial:true});
+  await go(home);
+ }catch(err){problem(err)}
+}
 for(const [n,c] of Object.entries({5:'41b4f0',15:'0069e6',20:'00c35a',30:'148c19',40:'ffe600',45:'ff9600',50:'f42d19',60:'be00af',70:'f0beff'})){
  const sw=document.createElement('span');sw.style.borderColor='#'+c;sw.textContent=n==='70'?'70+':n;el('key').append(sw);
 }
@@ -145,7 +142,7 @@ function tick(){
  clearTimeout(timer);
  if(!frames.length)return;
  const f=frames[index];
- context.clearRect(0,0,W,H);context.drawImage(f.image,0,0);
+ paint();
  el('stamp').textContent=et.format(f.t);
  el('count').textContent=(index+1)+' / '+frames.length;
  el('seek').max=frames.length-1;el('seek').value=index;
@@ -221,4 +218,9 @@ document.addEventListener('visibilitychange',tick);
 }
 setInterval(refreshRadarLoop,REFRESH_MS);
 refreshRadarLoop();
+const sdk=document.createElement('script');
+sdk.src='https://js.arcgis.com/4.33/';
+sdk.onerror=problem;
+sdk.onload=()=>window.require(['esri/WebMap','esri/views/MapView','esri/geometry/Extent','esri/core/reactiveUtils'],init,problem);
+document.head.append(sdk);
 </script></html>
