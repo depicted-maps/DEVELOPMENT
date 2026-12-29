@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eastern U.S. Weather Radar | NOAA MRMS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#123e54,#002033);color:white;font:14px Arial,sans-serif;text-align:center;min-height:100dvh;display:grid;place-content:center;gap:10px;padding:8px}
+h1{margin:0 0 5px;color:#ffff00;font-size:19px}
+time,output{font-variant-numeric:tabular-nums}
+main{position:relative;width:min(96vw,max(250px,calc((100dvh - 190px)*1.02249)));aspect-ratio:1000/978;overflow:hidden;background:#c9d2da;border-radius:5px;touch-action:none;cursor:grab}
+main:active{cursor:grabbing}
+#radar-geography,canvas,img{position:absolute;inset:0;width:100%;height:100%;transform-origin:0 0;pointer-events:none}
+nav{position:absolute;right:8px;top:8px;display:grid;gap:4px}
+button{background:#082d43;color:white;border:1px solid #84aaba;border-radius:5px;min-height:34px;padding:4px 10px;cursor:pointer;font:inherit}
+button:hover,button:focus-visible{border-color:yellow;color:yellow}
+section,footer,header{max-width:96vw;justify-self:center}
+section{display:flex;align-items:center;gap:7px;width:min(96vw,940px)}
+input{flex:1;min-width:30px;accent-color:#66e9ef}
+#play{width:68px;border-color:yellow;border-radius:20px}
+#count{min-width:48px}
+#key{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}
+#key span{border-top:6px solid;min-width:23px;padding-top:2px}
+footer{font-size:12px;line-height:1.5;color:#c1dce8}
+a{color:#7af0ef}
+#notice{color:#ffdc84;min-height:16px;font-size:13px}
+@media(max-width:540px){h1{font-size:16px}#key{gap:3px}#key span{min-width:19px}section{gap:4px}button{padding:4px 7px}}
+</style>
+<header><h1>Eastern U.S. Weather Radar</h1><time id="stamp">NOAA MRMS · 12-hour loop</time>
+<div id="notice" role="status">Loading radar history…</div></header>
+<main id="radar-map-frame" tabindex="0" aria-label="Eastern U.S. radar. Zoom with plus or minus, pan with arrow keys, reset with Home.">
+<div id="radar-geography"><img src="data/radar-east/basemap.png" alt="Eastern U.S.">
+<canvas id="radar-layer" width="1000" height="978"></canvas>
+<img src="data/radar-east/boundaries.png" alt=""></div>
+<nav id="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="home">Home</button></nav>
+</main>
+<div id="key">Base reflectivity (dBZ)</div>
+<section><button id="play">Pause</button><button id="back" aria-label="Previous frame">◀</button>
+<input id="seek" type="range" min="0" max="0" value="0" aria-label="Radar frame">
+<button id="next" aria-label="Next frame">▶</button><button id="latest">Latest</button><output id="count">—</output></section>
+<footer><a href="https://mrms.ncep.noaa.gov/2D/MergedBaseReflectivityQC/" target="_blank" rel="noopener">NOAA MRMS</a> · 12-hour loop · 10-minute sampling · Natural Earth boundaries<br>Gray shading indicates missing data. Echoes below 5 dBZ are hidden.</footer>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),radarControls=el('tools');
+ const canvas=el('radar-layer'), context=canvas.getContext('2d',{willReadFrequently:true});
+ const GRID_ID='goes19-eus-2km-calibrated-v1', BASE='data/radar-east/';
+ const GRID_BOUNDS=[-893791.710448,2513037.679152,1110225.577552,4472966.586816];
+ const W=1000,H=978,END_PAUSE=2500,INTERIOR_MS=95,REFRESH_MS=5*60*1000;
+ const viewport=el('radar-map-frame'), geography=el('radar-geography');
+ const HOME_X=500, HOME_Y=489, HOME_ZOOM=1, MAX_ZOOM=5;
+ let zoom=HOME_ZOOM, originX=0, originY=0, drag=null;
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ function updateView(){
+  originX=clamp(originX,0,W-W/zoom);
+  originY=clamp(originY,0,H-H/zoom);
+  geography.style.transform=`translate(${-originX/W*zoom*100}%,${-originY/H*zoom*100}%) scale(${zoom})`;
+ }
+ function resetView(){
+  zoom=HOME_ZOOM;
+  originX=HOME_X-W/(2*zoom);originY=HOME_Y-H/(2*zoom);
+  updateView();
+ }
+ function zoomAt(next,fx=.5,fy=.5){
+  next=clamp(next,1,MAX_ZOOM);
+  const x=originX+fx*W/zoom,y=originY+fy*H/zoom;
+  originX=x-fx*W/next;originY=y-fy*H/next;
+  zoom=next;updateView();
+ }
+ resetView();
+ viewport.addEventListener('wheel',e=>{
+  e.preventDefault();e.stopPropagation();
+  const rect=viewport.getBoundingClientRect();
+  const w=viewport.clientWidth,h=viewport.clientHeight;
+  if(!w||!h)return;
+  const fx=clamp((e.clientX-rect.left-viewport.clientLeft)/w,0,1);
+  const fy=clamp((e.clientY-rect.top-viewport.clientTop)/h,0,1);
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?h:1);
+  zoomAt(zoom*Math.exp(-clamp(delta,-600,600)*.0025),fx,fy);
+ },{passive:false});
+ viewport.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||radarControls.contains(e.target))return;
+  if(!viewport.clientWidth||!viewport.clientHeight)return;
+  e.preventDefault();e.stopPropagation();
+  viewport.focus({preventScroll:true});
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:originX,oy:originY};
+  viewport.setPointerCapture(e.pointerId);viewport.classList.add('is-dragging');
+ });
+ viewport.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  e.preventDefault();e.stopPropagation();
+  originX=drag.ox-(e.clientX-drag.x)*W/(viewport.clientWidth*zoom);
+  originY=drag.oy-(e.clientY-drag.y)*H/(viewport.clientHeight*zoom);
+  updateView();
+ });
+ function endDrag(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  drag=null;viewport.classList.remove('is-dragging');
+  if(viewport.hasPointerCapture(e.pointerId))viewport.releasePointerCapture(e.pointerId);
+ }
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(type,endDrag);
+ viewport.addEventListener('dblclick',e=>{
+  if(radarControls.contains(e.target))return;
+  e.preventDefault();e.stopPropagation();resetView();
+ });
+ viewport.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();resetView();return}
+  const step=60/zoom;
+  switch(e.key){
+   case '+':case '=':zoomAt(zoom*1.25);break;
+   case '-':zoomAt(zoom/1.25);break;
+   case 'ArrowLeft':originX-=step;updateView();break;
+   case 'ArrowRight':originX+=step;updateView();break;
+   case 'ArrowUp':originY-=step;updateView();break;
+   case 'ArrowDown':originY+=step;updateView();break;
+   case 'Home':resetView();break;
+   default:return;
+  }
+  e.preventDefault();e.stopPropagation();
+ });
+el('plus').onclick=()=>zoomAt(zoom*1.4);
+el('minus').onclick=()=>zoomAt(zoom/1.4);
+el('home').onclick=resetView;
+for(const [n,c] of Object.entries({5:'41b4f0',15:'0069e6',20:'00c35a',30:'148c19',40:'ffe600',45:'ff9600',50:'f42d19',60:'be00af',70:'f0beff'})){
+ const sw=document.createElement('span');sw.style.borderColor='#'+c;sw.textContent=n==='70'?'70+':n;el('key').append(sw);
+}
+let frames=[],index=0,timer,pending=false,playing=true,signature=null;
+const et=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+function tick(){
+ clearTimeout(timer);
+ if(!frames.length)return;
+ const f=frames[index];
+ context.clearRect(0,0,W,H);context.drawImage(f.image,0,0);
+ el('stamp').textContent=et.format(f.t);
+ el('count').textContent=(index+1)+' / '+frames.length;
+ el('seek').max=frames.length-1;el('seek').value=index;
+ if(playing&&frames.length>1&&!document.hidden)
+ timer=setTimeout(()=>{index=(index+1)%frames.length;tick()},index===0||index===frames.length-1?END_PAUSE:INTERIOR_MS);
+}
+function pauseAt(i){
+ if(!frames.length)return;
+ playing=false;el('play').textContent='Play';index=clamp(i,0,frames.length-1);tick();
+}
+el('play').onclick=()=>{playing=!playing;el('play').textContent=playing?'Pause':'Play';tick()};
+el('back').onclick=()=>pauseAt(index-1);
+el('next').onclick=()=>pauseAt(index+1);
+el('latest').onclick=()=>pauseAt(frames.length-1);
+el('seek').oninput=e=>pauseAt(+e.target.value);
+document.addEventListener('visibilitychange',tick);
+ function statusFor(current, manifest, failed){
+  const issues=[];
+  if(Date.now()-current.at(-1).t>30*60000)issues.push('Radar delayed');
+  const span=current.at(-1).t-current[0].t;
+  if(span<11.67*3600000||current.some((f,i)=>i>0&&f.t-current[i-1].t>20*60000)||failed)
+   issues.push('History incomplete');
+  return issues.join(' · ');
+ }
+ async function loadRadarFrame(f){
+  const image=new Image();
+  let deadline;
+  try{
+   await new Promise((resolve,reject)=>{
+    image.onload=()=>image.naturalWidth===W&&image.naturalHeight===H?resolve():reject(new Error('Empty radar frame'));
+    image.onerror=()=>reject(new Error('Radar frame unavailable'));
+    deadline=setTimeout(()=>reject(new Error('Radar frame timed out')),20000);
+    image.src=BASE+f.path;
+   });
+   return {t:f.t,image,path:f.path};
+  }finally{clearTimeout(deadline);image.onload=null;image.onerror=null}
+ }
+ async function refreshRadarLoop(){
+  if(pending)return;
+  pending=true;
+  try{
+   const response=await fetch(BASE+'manifest.json?refresh='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(20000)});
+   if(!response.ok)throw new Error('Radar manifest HTTP '+response.status);
+   const m=await response.json();
+   if(m.version!==2||m.gridId!==GRID_ID||m.width!==W||m.height!==H||m.windowHours!==12||!Array.isArray(m.bounds)||
+      m.bounds.length!==4||!m.bounds.every((v,i)=>Number.isFinite(v)&&Math.abs(v-GRID_BOUNDS[i])<0.001)||
+      !Array.isArray(m.frames)||!m.frames.length||!Number.isFinite(m.end))
+    throw new Error('Invalid radar manifest');
+   const entries=m.frames.filter(f=>Number.isFinite(f.t)&&f.t>=m.end-12*3600000&&f.t<=m.end&&
+      /^frames\/east_v1_\d{8}-\d{6}\.png$/.test(f.path)).sort((a,b)=>a.t-b.t);
+   if(!entries.length||entries.at(-1).t!==m.end)throw new Error('No valid radar frames');
+   const nextSignature=entries.map(f=>f.path).join('|');
+   const previous=new Map(frames.map(f=>[f.path,f]));
+   // Limit requests to six at a time rather than flooding the static host.
+   const loaded=[];
+   for(let j=0;j<entries.length;j+=6){
+    const batch=await Promise.allSettled(entries.slice(j,j+6).map(f=>previous.get(f.path)||loadRadarFrame(f)));
+    loaded.push(...batch.filter(r=>r.status==='fulfilled').map(r=>r.value));
+   }
+   if(!loaded.length)throw new Error('No radar images decoded');
+   if(frames.length&&loaded.at(-1).t<frames.at(-1).t)throw new Error('Older radar cache');
+   el('notice').textContent=statusFor(loaded,m,loaded.length!==entries.length)||'Latest scan · '+et.format(loaded.at(-1).t);
+   if(signature===nextSignature)return;
+   signature=loaded.length===entries.length?nextSignature:null;
+   const old=frames[index]?.t;
+   frames=loaded;
+   index=old===undefined?frames.length-1:Math.max(0,frames.findIndex(f=>f.t===old));
+   tick();
+  }catch(e){
+   el('notice').textContent=frames.length?'Refresh failed · showing saved loop':'Radar unavailable · retrying in five minutes';
+   console.warn(e);
+  }finally{pending=false}
+}
+setInterval(refreshRadarLoop,REFRESH_MS);
+refreshRadarLoop();
+</script></html>
