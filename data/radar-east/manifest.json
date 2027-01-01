@@ -13,38 +13,8 @@
   "height": 978,
   "windowHours": 12,
   "sampleMinutes": 10,
-  "end": 1798787777000,
+  "end": 1798791493000,
   "frames": [
-    {
-      "t": 1798744784000,
-      "path": "frames/east_v1_20261231-191944.png",
-      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20261231/MRMS_MergedBaseReflectivityQC_00.50_20261231-191944.grib2.gz"
-    },
-    {
-      "t": 1798745264000,
-      "path": "frames/east_v1_20261231-192744.png",
-      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20261231/MRMS_MergedBaseReflectivityQC_00.50_20261231-192744.grib2.gz"
-    },
-    {
-      "t": 1798745875000,
-      "path": "frames/east_v1_20261231-193755.png",
-      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20261231/MRMS_MergedBaseReflectivityQC_00.50_20261231-193755.grib2.gz"
-    },
-    {
-      "t": 1798746487000,
-      "path": "frames/east_v1_20261231-194807.png",
-      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20261231/MRMS_MergedBaseReflectivityQC_00.50_20261231-194807.grib2.gz"
-    },
-    {
-      "t": 1798747078000,
-      "path": "frames/east_v1_20261231-195758.png",
-      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20261231/MRMS_MergedBaseReflectivityQC_00.50_20261231-195758.grib2.gz"
-    },
-    {
-      "t": 1798747670000,
-      "path": "frames/east_v1_20261231-200750.png",
-      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20261231/MRMS_MergedBaseReflectivityQC_00.50_20261231-200750.grib2.gz"
-    },
     {
       "t": 1798748293000,
       "path": "frames/east_v1_20261231-201813.png",
@@ -376,9 +346,39 @@
       "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20270101/MRMS_MergedBaseReflectivityQC_00.50_20270101-070940.grib2.gz"
     },
     {
-      "t": 1798787777000,
-      "path": "frames/east_v1_20270101-071617.png",
-      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20270101/MRMS_MergedBaseReflectivityQC_00.50_20270101-071617.grib2.gz"
+      "t": 1798787983000,
+      "path": "frames/east_v1_20270101-071943.png",
+      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20270101/MRMS_MergedBaseReflectivityQC_00.50_20270101-071943.grib2.gz"
+    },
+    {
+      "t": 1798788494000,
+      "path": "frames/east_v1_20270101-072814.png",
+      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20270101/MRMS_MergedBaseReflectivityQC_00.50_20270101-072814.grib2.gz"
+    },
+    {
+      "t": 1798789085000,
+      "path": "frames/east_v1_20270101-073805.png",
+      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20270101/MRMS_MergedBaseReflectivityQC_00.50_20270101-073805.grib2.gz"
+    },
+    {
+      "t": 1798789692000,
+      "path": "frames/east_v1_20270101-074812.png",
+      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20270101/MRMS_MergedBaseReflectivityQC_00.50_20270101-074812.grib2.gz"
+    },
+    {
+      "t": 1798790394000,
+      "path": "frames/east_v1_20270101-075954.png",
+      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20270101/MRMS_MergedBaseReflectivityQC_00.50_20270101-075954.grib2.gz"
+    },
+    {
+      "t": 1798790860000,
+      "path": "frames/east_v1_20270101-080740.png",
+      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20270101/MRMS_MergedBaseReflectivityQC_00.50_20270101-080740.grib2.gz"
+    },
+    {
+      "t": 1798791493000,
+      "path": "frames/east_v1_20270101-081813.png",
+      "source": "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/MergedBaseReflectivityQC_00.50/20270101/MRMS_MergedBaseReflectivityQC_00.50_20270101-081813.grib2.gz"
     }
   ]
 }
